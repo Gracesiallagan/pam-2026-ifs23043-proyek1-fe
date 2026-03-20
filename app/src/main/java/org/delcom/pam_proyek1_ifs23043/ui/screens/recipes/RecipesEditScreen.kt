@@ -105,8 +105,8 @@ fun RecipesEditUI(recipe: ResponseRecipeData, onSave: (String, String, String, S
     var description by remember { mutableStateOf(recipe.description) }
     var ingredients by remember { mutableStateOf(recipe.ingredients) }
     var steps by remember { mutableStateOf(recipe.steps) }
-    var category by remember { mutableStateOf(recipe.category) }
-    var difficulty by remember { mutableStateOf(recipe.difficulty) }
+    var category by remember { mutableStateOf(recipe.category?.ifBlank { "makanan" } ?: "makanan") }
+    var difficulty by remember { mutableStateOf(recipe.difficulty?.ifBlank { "mudah" } ?: "mudah") }
     var cookingTime by remember { mutableStateOf(recipe.cookingTime.toString()) }
     var servings by remember { mutableStateOf(recipe.servings.toString()) }
 

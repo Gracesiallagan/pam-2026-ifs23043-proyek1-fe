@@ -235,15 +235,15 @@ fun RecipeItemCard(recipe: ResponseRecipeData, onClick: () -> Unit) {
                 Text(recipe.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RecipeBadge(recipe.category.replaceFirstChar { it.uppercase() }, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                    RecipeBadge((recipe.category?.ifBlank { "makanan" } ?: "makanan").replaceFirstChar { it.uppercase() }, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                     RecipeBadge(
-                        recipe.difficulty.replaceFirstChar { it.uppercase() },
-                        when (recipe.difficulty) {
+                        (recipe.difficulty?.ifBlank { "mudah" } ?: "mudah").replaceFirstChar { it.uppercase() },
+                        when (recipe.difficulty?.ifBlank { "mudah" }) {
                             "mudah" -> MaterialTheme.colorScheme.secondaryContainer
                             "sedang" -> MaterialTheme.colorScheme.tertiaryContainer
                             else -> MaterialTheme.colorScheme.errorContainer
                         },
-                        when (recipe.difficulty) {
+                        when (recipe.difficulty?.ifBlank { "mudah" }) {
                             "mudah" -> MaterialTheme.colorScheme.onSecondaryContainer
                             "sedang" -> MaterialTheme.colorScheme.onTertiaryContainer
                             else -> MaterialTheme.colorScheme.onErrorContainer

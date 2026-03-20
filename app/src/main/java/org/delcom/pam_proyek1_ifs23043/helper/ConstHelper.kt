@@ -7,6 +7,7 @@ class ConstHelper {
 
         Home(path = "home"),
         Profile(path = "profile"),
+        ProfileEdit(path = "profile/edit"),
 
         Recipes(path = "recipes"),
         RecipesAdd(path = "recipes/add"),

@@ -43,6 +43,7 @@ fun BottomNavComponent(navController: NavHostController) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .shadow(elevation = 8.dp, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),

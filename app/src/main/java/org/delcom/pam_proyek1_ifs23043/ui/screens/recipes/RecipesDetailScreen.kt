@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import org.delcom.pam_proyek1_ifs23043.R
 import org.delcom.pam_proyek1_ifs23043.helper.ConstHelper
 import org.delcom.pam_proyek1_ifs23043.helper.RouteHelper
@@ -157,7 +159,7 @@ fun RecipesDetailScreen(
 fun RecipesDetailUI(recipe: ResponseRecipeData, onChangeCover: (Context, Uri) -> Unit) {
     var dataFile by remember { mutableStateOf<Uri?>(null) }
     // BUG FIX: imageKey untuk force reload image setelah cover diupload
-    var imageKey by remember { mutableStateOf(recipe.updatedAt) }
+    var imageKey by remember(recipe.updatedAt) { mutableStateOf(recipe.updatedAt) }
     val context = LocalContext.current
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         dataFile = uri
@@ -170,7 +172,12 @@ fun RecipesDetailUI(recipe: ResponseRecipeData, onChangeCover: (Context, Uri) ->
                 .clickable { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         ) {
             AsyncImage(
-                model = dataFile ?: ToolsHelper.getRecipeImage(recipe.id, imageKey),
+                model = if (dataFile != null) dataFile
+                else ImageRequest.Builder(context)
+                    .data(ToolsHelper.getRecipeImage(recipe.id, imageKey))
+                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .build(),
                 contentDescription = recipe.title,
                 placeholder = painterResource(R.drawable.img_placeholder),
                 error = painterResource(R.drawable.img_placeholder),
@@ -207,8 +214,16 @@ fun RecipesDetailUI(recipe: ResponseRecipeData, onChangeCover: (Context, Uri) ->
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(recipe.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RecipeBadge(recipe.category.replaceFirstChar { it.uppercase() }, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                RecipeBadge(recipe.difficulty.replaceFirstChar { it.uppercase() }, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                RecipeBadge(
+                    (recipe.category?.ifBlank { "makanan" } ?: "makanan").replaceFirstChar { it.uppercase() },
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                RecipeBadge(
+                    (recipe.difficulty?.ifBlank { "mudah" } ?: "mudah").replaceFirstChar { it.uppercase() },
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 MetaItem("⏱", "${recipe.cookingTime} menit")

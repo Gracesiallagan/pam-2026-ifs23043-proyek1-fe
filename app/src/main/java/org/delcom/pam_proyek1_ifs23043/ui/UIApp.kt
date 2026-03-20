@@ -28,6 +28,7 @@ import org.delcom.pam_proyek1_ifs23043.ui.screens.recipes.RecipesEditScreen
 import org.delcom.pam_proyek1_ifs23043.ui.screens.recipes.RecipesScreen
 import org.delcom.pam_proyek1_ifs23043.ui.viewmodels.AuthViewModel
 import org.delcom.pam_proyek1_ifs23043.ui.viewmodels.RecipeViewModel
+import org.delcom.pam_proyek1_ifs23043.ui.screens.ProfileEditScreen
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -58,8 +59,22 @@ fun UIApp(
                 HomeScreen(navController = navController, authViewModel = authViewModel, recipeViewModel = recipeViewModel)
             }
             composable(ConstHelper.RouteNames.Profile.path) {
-                ProfileScreen(navController = navController, authViewModel = authViewModel, recipeViewModel = recipeViewModel)
+                ProfileScreen(
+                    navController = navController,
+                    snackbarHost = snackbarHostState,
+                    authViewModel = authViewModel,
+                    recipeViewModel = recipeViewModel
+                )
             }
+            composable(ConstHelper.RouteNames.ProfileEdit.path) {
+                ProfileEditScreen(
+                    navController = navController,
+                    snackbarHost = snackbarHostState,
+                    authViewModel = authViewModel,
+                    recipeViewModel = recipeViewModel
+                )
+            }
+
             composable(ConstHelper.RouteNames.Recipes.path) {
                 RecipesScreen(navController = navController, authViewModel = authViewModel, recipeViewModel = recipeViewModel)
             }

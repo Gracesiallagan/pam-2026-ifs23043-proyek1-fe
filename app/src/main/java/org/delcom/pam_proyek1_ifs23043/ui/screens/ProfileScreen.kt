@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import org.delcom.pam_proyek1_ifs23043.R
 import org.delcom.pam_proyek1_ifs23043.helper.ConstHelper
 import org.delcom.pam_proyek1_ifs23043.helper.RouteHelper
@@ -28,10 +31,13 @@ import org.delcom.pam_proyek1_ifs23043.helper.ToolsHelper
 import org.delcom.pam_proyek1_ifs23043.network.recipes.data.ResponseUserData
 import org.delcom.pam_proyek1_ifs23043.ui.components.*
 import org.delcom.pam_proyek1_ifs23043.ui.viewmodels.*
+import androidx.compose.material3.SnackbarHostState
+
 
 @Composable
 fun ProfileScreen(
     navController: NavHostController,
+    snackbarHost: SnackbarHostState,
     authViewModel: AuthViewModel,
     recipeViewModel: RecipeViewModel
 ) {
@@ -77,7 +83,9 @@ fun ProfileScreen(
     if (isLoading || profile == null) { LoadingUI(); return }
 
     val menuItems = listOf(
-        TopAppBarMenuItem("Profil", Icons.Filled.Person, ConstHelper.RouteNames.Profile.path),
+        TopAppBarMenuItem("Edit Profil", Icons.Filled.Edit, null, onClick = {
+            RouteHelper.to(navController, ConstHelper.RouteNames.ProfileEdit.path)
+        }),
         TopAppBarMenuItem("Keluar", Icons.AutoMirrored.Filled.Logout, null, onClick = {
             authViewModel.logout(authToken ?: "")
         })
@@ -86,14 +94,17 @@ fun ProfileScreen(
     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         TopAppBarComponent(navController = navController, title = "Profil", showBackButton = false, customMenuItems = menuItems)
         Box(modifier = Modifier.weight(1f)) {
-            ProfileUI(profile = profile!!)
+            ProfileUI(
+                profile = profile!!,
+                onEditClick = { RouteHelper.to(navController, ConstHelper.RouteNames.ProfileEdit.path) }
+            )
         }
         BottomNavComponent(navController = navController)
     }
 }
 
 @Composable
-fun ProfileUI(profile: ResponseUserData) {
+fun ProfileUI(profile: ResponseUserData, onEditClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -122,11 +133,18 @@ fun ProfileUI(profile: ResponseUserData) {
                         .clip(CircleShape)
                         .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
                 ) {
+                    val context = LocalContext.current // tambah di dalam ProfileUI
+
                     AsyncImage(
-                        model = ToolsHelper.getUserImage(profile.id),
+                        model = ImageRequest.Builder(context)
+                            .data(ToolsHelper.getUserImage(profile.id, profile.updatedAt))
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .memoryCachePolicy(CachePolicy.DISABLED)
+                            .build(),
                         contentDescription = "Foto Profil",
                         placeholder = painterResource(R.drawable.img_placeholder),
                         error = painterResource(R.drawable.img_placeholder),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape)
                     )
                 }
@@ -171,10 +189,28 @@ fun ProfileUI(profile: ResponseUserData) {
         }
 
         // Info cards
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // SESUDAH
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             ProfileInfoCard(icon = "👤", label = "Nama Lengkap", value = profile.name)
             ProfileInfoCard(icon = "🔖", label = "Username", value = "@${profile.username}")
-            ProfileInfoCard(icon = "📅", label = "Bergabung", value = profile.createdAt.take(10).ifBlank { "—" })
+            ProfileInfoCard(
+                icon = "📅",
+                label = "Bergabung",
+                value = profile.createdAt.take(10).ifBlank { "—" }
+            )
+            Button(
+                onClick = onEditClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Edit Profil", fontWeight = FontWeight.Bold)
+            }
         }
 
         Spacer(Modifier.height(24.dp))

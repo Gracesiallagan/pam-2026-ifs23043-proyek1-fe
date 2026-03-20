@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.MultipartBody
 import org.delcom.pam_proyek1_ifs23043.network.recipes.data.RequestRecipe
+import org.delcom.pam_proyek1_ifs23043.network.recipes.data.RequestUserChange
+import org.delcom.pam_proyek1_ifs23043.network.recipes.data.RequestUserChangePassword
 import org.delcom.pam_proyek1_ifs23043.network.recipes.data.ResponseRecipeData
 import org.delcom.pam_proyek1_ifs23043.network.recipes.data.ResponseRecipeStats
 import org.delcom.pam_proyek1_ifs23043.network.recipes.data.ResponseUserData
@@ -48,15 +50,18 @@ sealed interface RecipeStatsUIState {
 
 data class UIStateRecipe(
     val profile: ProfileUIState = ProfileUIState.Loading,
+    val profileChange: RecipeActionUIState = RecipeActionUIState.Loading,
+    val profileChangeCover: RecipeActionUIState = RecipeActionUIState.Loading,
+    val profileChangePassword: RecipeActionUIState = RecipeActionUIState.Loading,
     val recipes: RecipesUIState = RecipesUIState.Loading,
-    val recipe: RecipeUIState = RecipeUIState.Loading,         // FIX: val bukan var
+    val recipe: RecipeUIState = RecipeUIState.Loading,
     val recipeStats: RecipeStatsUIState = RecipeStatsUIState.Loading,
     val recipeAdd: RecipeActionUIState = RecipeActionUIState.Loading,
     val recipeChange: RecipeActionUIState = RecipeActionUIState.Loading,
     val recipeDelete: RecipeActionUIState = RecipeActionUIState.Loading,
     val recipeChangeCover: RecipeActionUIState = RecipeActionUIState.Loading,
     val currentPage: Int = 1,
-    val hasMore: Boolean = false,                             // FIX: default false, bukan true
+    val hasMore: Boolean = false,
     val allRecipes: List<ResponseRecipeData> = emptyList(),
 )
 
@@ -81,14 +86,54 @@ class RecipeViewModel @Inject constructor(
         }
     }
 
+    fun putProfile(authToken: String, name: String, username: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(profileChange = RecipeActionUIState.Loading) }
+            _uiState.update { state ->
+                val tmp = runCatching {
+                    repository.putUserMe(authToken, RequestUserChange(name, username))
+                }.fold(
+                    onSuccess = { if (it.status == "success") RecipeActionUIState.Success(it.message) else RecipeActionUIState.Error(it.message) },
+                    onFailure = { RecipeActionUIState.Error(it.message ?: "Unknown error") }
+                )
+                state.copy(profileChange = tmp)
+            }
+        }
+    }
+
+    fun putProfilePhoto(authToken: String, file: MultipartBody.Part) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(profileChangeCover = RecipeActionUIState.Loading) }
+            _uiState.update { state ->
+                val tmp = runCatching {
+                    repository.putUserMePhoto(authToken, file)
+                }.fold(
+                    onSuccess = { if (it.status == "success") RecipeActionUIState.Success(it.message) else RecipeActionUIState.Error(it.message) },
+                    onFailure = { RecipeActionUIState.Error(it.message ?: "Unknown error") }
+                )
+                state.copy(profileChangeCover = tmp)
+            }
+        }
+    }
+
+    fun putProfilePassword(authToken: String, password: String, newPassword: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(profileChangePassword = RecipeActionUIState.Loading) }
+            _uiState.update { state ->
+                val tmp = runCatching {
+                    repository.putUserMePassword(authToken, RequestUserChangePassword(password, newPassword))
+                }.fold(
+                    onSuccess = { if (it.status == "success") RecipeActionUIState.Success(it.message) else RecipeActionUIState.Error(it.message) },
+                    onFailure = { RecipeActionUIState.Error(it.message ?: "Unknown error") }
+                )
+                state.copy(profileChangePassword = tmp)
+            }
+        }
+    }
+
     fun getAllRecipes(
-        authToken: String,
-        search: String? = null,
-        category: String? = null,
-        difficulty: String? = null,
-        page: Int = 1,
-        perPage: Int = 10,
-        append: Boolean = false
+        authToken: String, search: String? = null, category: String? = null,
+        difficulty: String? = null, page: Int = 1, perPage: Int = 10, append: Boolean = false
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(recipes = RecipesUIState.Loading) }
@@ -101,26 +146,15 @@ class RecipeViewModel @Inject constructor(
                             val newData = response.data?.recipes ?: emptyList()
                             val merged = if (append) state.allRecipes + newData else newData
                             RecipesUIState.Success(merged)
-                        } else {
-                            RecipesUIState.Error(response.message)
-                        }
+                        } else RecipesUIState.Error(response.message)
                     },
                     onFailure = { RecipesUIState.Error(it.message ?: "Unknown error") }
                 )
-
                 val newAll = if (result is RecipesUIState.Success) result.data else state.allRecipes
-                // FIX: hasMore dihitung dari jumlah data baru (bukan merged)
                 val lastBatch = if (result is RecipesUIState.Success) {
                     if (append) result.data.size - state.allRecipes.size else result.data.size
                 } else 0
-                val hasMore = lastBatch >= perPage
-
-                state.copy(
-                    recipes = result,
-                    currentPage = page,
-                    hasMore = hasMore,
-                    allRecipes = newAll
-                )
+                state.copy(recipes = result, currentPage = page, hasMore = lastBatch >= perPage, allRecipes = newAll)
             }
         }
     }
@@ -139,9 +173,8 @@ class RecipeViewModel @Inject constructor(
     }
 
     fun postRecipe(
-        authToken: String, title: String, description: String,
-        ingredients: String, steps: String, category: String,
-        difficulty: String, cookingTime: Int, servings: Int,
+        authToken: String, title: String, description: String, ingredients: String,
+        steps: String, category: String, difficulty: String, cookingTime: Int, servings: Int,
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(recipeAdd = RecipeActionUIState.Loading) }
@@ -172,8 +205,8 @@ class RecipeViewModel @Inject constructor(
 
     fun putRecipe(
         authToken: String, recipeId: String, title: String, description: String,
-        ingredients: String, steps: String, category: String,
-        difficulty: String, cookingTime: Int, servings: Int,
+        ingredients: String, steps: String, category: String, difficulty: String,
+        cookingTime: Int, servings: Int,
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(recipeChange = RecipeActionUIState.Loading) }
@@ -215,16 +248,10 @@ class RecipeViewModel @Inject constructor(
         }
     }
 
-    // FIX: Tambah fungsi reset state agar tidak trigger LaunchedEffect lama
-    fun resetRecipeAction() {
-        _uiState.update { it.copy(recipeAdd = RecipeActionUIState.Loading) }
-    }
-
-    fun resetRecipeChangeAction() {
-        _uiState.update { it.copy(recipeChange = RecipeActionUIState.Loading) }
-    }
-
-    fun resetRecipe() {
-        _uiState.update { it.copy(recipe = RecipeUIState.Loading) }
-    }
+    fun resetRecipeAction() { _uiState.update { it.copy(recipeAdd = RecipeActionUIState.Loading) } }
+    fun resetRecipeChangeAction() { _uiState.update { it.copy(recipeChange = RecipeActionUIState.Loading) } }
+    fun resetRecipe() { _uiState.update { it.copy(recipe = RecipeUIState.Loading) } }
+    fun resetProfileChange() { _uiState.update { it.copy(profileChange = RecipeActionUIState.Loading) } }
+    fun resetProfileChangeCover() { _uiState.update { it.copy(profileChangeCover = RecipeActionUIState.Loading) } }
+    fun resetProfileChangePassword() { _uiState.update { it.copy(profileChangePassword = RecipeActionUIState.Loading) } }
 }
